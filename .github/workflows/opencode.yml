@@ -22,13 +22,17 @@ jobs:
       pull-requests: write
       issues: write
     uses: HectorMtz22/ai-review/.github/workflows/review.yml@main
-    secrets: inherit
+    secrets:
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
 
   command:
-    if: github.event_name != 'pull_request' && contains(github.event.comment.body, '/o')
+    if: >-
+      github.event_name != 'pull_request' &&
+      (contains(github.event.comment.body, '/oc') || contains(github.event.comment.body, '/opencode'))
     permissions:
       contents: write
       pull-requests: write
       issues: write
     uses: HectorMtz22/ai-review/.github/workflows/command.yml@main
-    secrets: inherit
+    secrets:
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
