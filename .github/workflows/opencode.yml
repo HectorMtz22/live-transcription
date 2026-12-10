@@ -1,0 +1,42 @@
+# AI code review + /oc commands with opencode (OpenCode Go). Logic lives in HectorMtz22/ai-review.
+# Needs the repo secret OPENCODE_API_KEY. Optional repo variable OPENCODE_MODEL (e.g. opencode-go/kimi-k3.1-pro).
+name: opencode
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  review:
+    if: github.event_name == 'pull_request'
+    # Job-level, so skipped jobs (ordinary comments) never join a group or cancel a pending command.
+    concurrency:
+      group: opencode-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    uses: HectorMtz22/ai-review/.github/workflows/review.yml@main
+    secrets:
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+
+  command:
+    if: >-
+      github.event_name != 'pull_request' &&
+      (contains(github.event.comment.body, '/oc') || contains(github.event.comment.body, '/opencode'))
+    # Both comment events share one group per PR/issue, so commands run one at a time.
+    concurrency:
+      group: opencode-command-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    uses: HectorMtz22/ai-review/.github/workflows/command.yml@main
+    secrets:
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
