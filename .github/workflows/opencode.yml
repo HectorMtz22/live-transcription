@@ -10,13 +10,13 @@ on:
   pull_request_review_comment:
     types: [created]
 
-concurrency:
-  group: opencode-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   review:
     if: github.event_name == 'pull_request'
+    # Job-level, so skipped jobs (ordinary comments) never join a group or cancel a pending command.
+    concurrency:
+      group: opencode-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write
@@ -29,6 +29,10 @@ jobs:
     if: >-
       github.event_name != 'pull_request' &&
       (contains(github.event.comment.body, '/oc') || contains(github.event.comment.body, '/opencode'))
+    # Both comment events share one group per PR/issue, so commands run one at a time.
+    concurrency:
+      group: opencode-command-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
